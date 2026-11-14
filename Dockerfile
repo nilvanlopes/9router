@@ -3,8 +3,8 @@
 ARG NODE_IMAGE=node:22-alpine@sha256:0a7108bf6c7bf5de370ffb1a3ed6be93d405b43ff159f681a8d18c0e2bc2e402
 FROM ${NODE_IMAGE} AS source
 WORKDIR /source
-# v0.5.104: immutable commit plus archive integrity check.
-ADD --checksum=sha256:19ef5a68603672c8efe9b140e917fcd71a0b28be930600e2bbfa914819f1ea27 https://codeload.github.com/decolua/9router/tar.gz/87a74e1bda3677193c6f71a7e2100c90311f0689 /tmp/source.tar.gz
+# v0.5.111: immutable commit plus archive integrity check.
+ADD --checksum=sha256:84292fdb82acbd31ba6969f812244c8ccb48be61ce45a4c67c09e77b7d14fbc3 https://codeload.github.com/decolua/9router/tar.gz/3a978a631ad65529c06e48ce495092d5bba29f46 /tmp/source.tar.gz
 RUN tar -xzf /tmp/source.tar.gz --strip-components=1 -C /source \
     && rm /tmp/source.tar.gz
 COPY patches/ /patches/
@@ -15,8 +15,8 @@ WORKDIR /app
 RUN apk add --no-cache python3 make g++ linux-headers
 COPY --from=source /source/package.json /tmp/upstream-package.json
 COPY package.json package-lock.json ./
-# Only the reviewed dependency override may differ from the pinned source.
-RUN node -e "const assert = require('node:assert/strict'); const local = require('./package.json'); delete local.overrides; assert.deepEqual(local, require('/tmp/upstream-package.json'))"
+# Keep upstream overrides and verify the reviewed exact DOMPurify pin.
+RUN node -e "const assert = require('node:assert/strict'); const local = require('./package.json'); const upstream = require('/tmp/upstream-package.json'); const expected = structuredClone(upstream); expected.overrides = {...expected.overrides, dompurify: '3.4.17'}; assert.deepEqual(local, expected)"
 RUN --mount=type=cache,target=/root/.npm \
     npm ci --include=optional --no-audit --no-fund \
     && node -e "const db = require('better-sqlite3')(':memory:'); db.prepare('SELECT 1').get(); db.close()"
@@ -33,9 +33,9 @@ RUN npm run build
 FROM ${NODE_IMAGE} AS runtime
 WORKDIR /app
 LABEL org.opencontainers.image.title="9router" \
-      org.opencontainers.image.version="0.5.104" \
+      org.opencontainers.image.version="0.5.111" \
       org.opencontainers.image.source="https://github.com/decolua/9router" \
-      org.opencontainers.image.revision="87a74e1bda3677193c6f71a7e2100c90311f0689"
+      org.opencontainers.image.revision="3a978a631ad65529c06e48ce495092d5bba29f46"
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     HOSTNAME=0.0.0.0 \

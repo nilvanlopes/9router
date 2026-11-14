@@ -2,7 +2,7 @@ version: "3.8"
 
 services:
   9router:
-    image: local/9router:0.5.104
+    image: local/9router:0.5.111
     user: "1000:1000"
     init: true
     read_only: true
